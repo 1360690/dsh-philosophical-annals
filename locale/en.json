@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Philosophical Annals",
-    "description": "An interactive philosophy dictionary and philosopher-dialogue page for DeepSeek Harness. It adds the /annals page, a Philosophical Annals entry pill, and the 哲学年鉴 agent preset. Entry quality depends on the configured model and web-search service."
+    "description": "An interactive philosophy dictionary and philosopher-dialogue page for DeepSeek Harness. It adds the /annals page and a Philosophical Annals entry pill. Entry quality depends on the configured model and web-search service."
   }
 }

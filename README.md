@@ -1,9 +1,9 @@
 # 哲学年鉴 · Philosophical Annals
 
-面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的交互式简明哲学词典。输入一位哲学家或一个哲学概念，插件会联网检索资料并流式生成结构化词条；另提供 12 位哲学家的风格化对话页面和“哲学年鉴”智能体预设。
+面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的交互式简明哲学词典。输入一位哲学家或一个哲学概念，插件会联网检索资料并流式生成结构化词条；另提供 12 位哲学家的风格化对话页面。“哲学年鉴”智能体预设作为独立的可选伴随插件发布，见下文。
 
 > An interactive, concise philosophy dictionary and philosopher-dialogue page for DeepSeek Harness.
-> 课程项目名为《哲学词典》，插件、页面和预设使用《哲学年鉴》这一名称。
+> 课程项目名为《哲学词典》，插件、页面和智能体预设使用《哲学年鉴》这一名称。
 
 ## 界面
 
@@ -15,7 +15,6 @@
 
 - **词条检索与释义**：输入哲学家或哲学概念（如“康德”“电车难题”“绝对精神”），调用宿主配置的模型和联网检索服务，生成包含“术语 / 所属领域 / 简明定义 / 义项分列 / 相关哲学家与著作”等栏目的词条，并列出资料来源。
 - **哲学家对话**：首页右侧可选择 12 位哲学家——苏格拉底、柏拉图、亚里士多德、笛卡尔、休谟、康德、尼采、维特根斯坦、加缪、庄子、孔子、王阳明；对话按各自的思想底色、说话风格和“应避免的误解”生成简短回复。
-- **哲学年鉴预设**：安装后在 DSH 的智能体预设列表中出现“哲学年鉴”，用于以词条格式回答哲学家与哲学概念。
 - **DSH 入口按钮**：在 DSH Web 界面的 shell overlay 中提供“哲学年鉴”入口按钮。安装 `dsh-entrance` 时，按钮会和“动画设置”胶囊对齐；未安装时按钮仍会显示，只是采用固定位置。
 - **独立页面**：由 DSH 的 `webServer` 提供 `/annals/` 路由，页面不依赖其他商城或前端库；画作背景和启动动画均已打包在仓库内。
 
@@ -29,7 +28,7 @@
 
 ### 方式二：从 GitHub 安装
 
-将下面的 `1360690` 替换为仓库所有者后执行（不同 DSH 版本的安装参数可能略有差异）：
+执行以下命令（不同 DSH 版本的安装参数可能略有差异）：
 
 ```sh
 dsh plugin --profile <profile> add "github:1360690/dsh-philosophical-annals"
@@ -40,6 +39,16 @@ dsh plugin --profile <profile> add "github:1360690/dsh-philosophical-annals"
 ### 方式三：本地目录
 
 把本目录交给 DSH 的插件管理器，从本地目录添加插件即可。项目没有构建步骤，也没有运行时 npm 依赖；DSH 自带的 Node 运行时足以运行它。
+
+## 可选的“哲学年鉴”智能体预设
+
+从 v1.0.1 起，智能体预设不包含在主安装包中，而是作为独立的伴随插件发布：[dsh-philosophical-annals-preset](https://github.com/1360690/dsh-philosophical-annals-preset)。如需在 DSH 的智能体预设列表中使用“哲学年鉴”，请另行安装：
+
+```sh
+dsh plugin --profile <profile> add "github:1360690/dsh-philosophical-annals-preset"
+```
+
+不安装它不会影响 `/annals/` 页面、词条检索、哲学家对话或入口按钮。
 
 ## 使用
 
@@ -89,7 +98,7 @@ dsh plugin --profile <profile> add "github:1360690/dsh-philosophical-annals"
 ├── page.html           # 词典首页（检索、词条渲染、哲学家列表）
 ├── chat.html           # 哲学家对话页面
 ├── persona.md          # 词条释义系统提示词
-├── cordis.patch.yml    # Bundle patch：注册哲学年鉴预设与词典插件
+├── cordis.patch.yml    # Bundle patch：注册词典插件（智能体预设见伴随仓库）
 ├── art/                # 页面使用的画作背景
 ├── assets/             # 图标和界面截图
 ├── locale/             # 插件列表中英文标题与描述
