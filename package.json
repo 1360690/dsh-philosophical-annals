@@ -1,0 +1,63 @@
+{
+  "name": "dsh-philosophical-annals",
+  "version": "1.0.0",
+  "description": "An interactive philosophy dictionary and philosopher-dialogue page for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "Philosophical Annals contributors",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.png",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "page.html",
+    "chat.html",
+    "persona.md",
+    "cordis.patch.yml",
+    "art",
+    "assets",
+    "locale",
+    "screenshots.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "philosophy",
+    "dictionary"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/1360690/dsh-philosophical-annals.git"
+  },
+  "homepage": "https://github.com/1360690/dsh-philosophical-annals#readme",
+  "bugs": {
+    "url": "https://github.com/1360690/dsh-philosophical-annals/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

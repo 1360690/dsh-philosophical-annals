@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>哲学家对话 · 哲学年鉴</title>
+<script>
+  /* 离开聊天页时留一个标记：返回主页面不播入场动画。 */
+  window.addEventListener('pagehide', function () {
+    try { sessionStorage.setItem('annals.return', '1'); } catch (e) { /* private mode */ }
+  });
+  document.addEventListener('click', function (event) {
+    var back = event.target && event.target.closest ? event.target.closest('.back') : null;
+    if (!back) return;
+    try { sessionStorage.setItem('annals.return', '1'); } catch (e) { /* private mode */ }
+  });
+</script>
+<style>
+  :root{
+    --ink:#060d14;
+    --ink-1:#0a151f;
+    --paper:#efe7d5;
+    --paper-2:#d6cdb9;
+    --paper-3:#8f8b7f;
+    --gold:#c9a86a;
+    --gold-2:#8a6f42;
+    --line:rgba(201,168,106,.22);
+    --sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;color-scheme:dark;overflow:hidden}
+  body{
+    background:#060d14;
+    color:var(--paper);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#243241;border-radius:8px;border:2px solid #070f16}
+
+  .chat{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+
+  /* ── painting backdrop (same treatment as the home page) ── */
+  .talk-bg{position:fixed;inset:-3px;z-index:0;pointer-events:none;overflow:hidden;background:#060d14}
+  .talk-bg-photo{
+    position:absolute;inset:-2%;
+    background-image:url('/annals/art/adoration-of-the-magi.jpg');
+    background-size:cover;
+    background-position:center 46%;
+    background-repeat:no-repeat;
+    opacity:.60;
+    filter:saturate(.62) sepia(.10) contrast(.92) brightness(.84);
+  }
+  .talk-bg-veil{
+    position:absolute;inset:0;opacity:.72;
+    background:
+      linear-gradient(180deg, rgba(6,13,20,.80) 0%, rgba(6,13,20,.52) 34%, rgba(6,13,20,.72) 72%, #060d14 100%),
+      radial-gradient(105% 85% at 50% 38%, rgba(6,13,20,.10) 0%, rgba(4,9,14,.74) 100%),
+      linear-gradient(90deg, rgba(8,20,32,.55) 0%, rgba(8,20,32,0) 38%, rgba(8,20,32,0) 62%, rgba(8,20,32,.55) 100%);
+  }
+
+  /* ── top bar ──────────────────────────────────────────── */
+  .chat-bar{
+    flex:none;display:flex;align-items:center;gap:12px;
+    padding:12px 18px;
+    background:linear-gradient(180deg, rgba(10,20,30,.95) 0%, rgba(8,17,25,.82) 55%, rgba(8,17,25,0) 100%);
+  }
+  .back{
+    flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;
+    border:1px solid rgba(198,164,99,.25);color:#e8d6a8;text-decoration:none;font-size:16px;line-height:1;
+    transition:background-color .15s ease,border-color .15s ease;
+  }
+  .back:hover{background:rgba(198,164,99,.12);border-color:rgba(198,164,99,.55)}
+  .back:focus-visible,.chat-clear:focus-visible,.send:focus-visible,.retry:focus-visible{
+    outline:2px solid rgba(198,164,99,.65);outline-offset:2px;
+  }
+  .chat-who{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .avatar{
+    flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(198,164,99,.14);border:1px solid rgba(198,164,99,.36);
+    color:#e8d6a8;font-family:var(--serif);font-size:17px;line-height:1;
+  }
+  .who-text{min-width:0}
+  .who-name{display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:.08em;color:#f2e8d4}
+  .who-school{
+    font-size:9.5px;letter-spacing:.08em;color:#c6a463;
+    border:1px solid rgba(198,164,99,.32);border-radius:999px;padding:1px 7px;
+  }
+  .who-status{margin-top:2px;font-size:11px;color:rgba(239,230,212,.5);letter-spacing:.04em}
+  .chat-clear{
+    flex:none;cursor:pointer;font-family:inherit;font-size:11.5px;letter-spacing:.06em;
+    color:rgba(243,233,211,.75);background:transparent;
+    border:1px solid rgba(198,164,99,.25);border-radius:999px;padding:6px 12px;
+    transition:color .15s ease,border-color .15s ease,background-color .15s ease;
+  }
+  .chat-clear:hover{color:#f3e9d3;border-color:rgba(198,164,99,.6);background:rgba(198,164,99,.12)}
+
+  /* ── messages ─────────────────────────────────────────── */
+  .chat-log{
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    padding:22px 18px 10px;
+  }
+  .log-inner{width:min(720px,100%);margin:0 auto;display:flex;flex-direction:column}
+  /* 有对话时把气泡贴到输入框上方：撑满一屏高度，用一枚可伸缩的留白把内容压到底部；
+     内容超过一屏时留白收缩为 0，滚动仍从上往下读。空态（开场白）不受影响。 */
+  .log-inner.has-msg{min-height:100%}
+  .log-inner.has-msg::before{content:"";display:block;flex:1 1 auto;min-height:0}
+
+  .empty{
+    margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;
+    padding:60px 20px;text-align:center;color:var(--paper-3);
+  }
+  .empty .avatar{width:64px;height:64px;border-radius:20px;font-size:28px}
+  .empty p{margin:0;font-size:13px;line-height:1.9;max-width:360px}
+  .empty .hint{font-size:11px;letter-spacing:.08em;color:rgba(239,230,212,.35)}
+
+  .msg{display:flex;gap:9px;margin-bottom:16px;align-items:flex-start}
+  .msg.user{flex-direction:row-reverse}
+  .msg .avatar{width:32px;height:32px;border-radius:10px;font-size:14px}
+  .bubble-wrap{display:flex;flex-direction:column;gap:5px;max-width:70%;min-width:0}
+  .msg.user .bubble-wrap{align-items:flex-end}
+  .bubble{
+    padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.75;
+    white-space:pre-wrap;word-break:break-word;letter-spacing:.01em;
+  }
+  .msg.bot .bubble{background:#ebe3d3;color:#2a2521;border-top-left-radius:4px}
+  .msg.user .bubble{background:#8a6f42;color:#fdf8ee;border-bottom-right-radius:4px}
+  .time{font-size:10px;letter-spacing:.06em;color:rgba(239,230,212,.32);padding:0 4px}
+
+  .msg.error .bubble{background:rgba(122,52,44,.35);color:#f0c7bb;border:1px solid rgba(200,120,100,.35)}
+  .retry{
+    align-self:flex-start;cursor:pointer;font-family:inherit;font-size:11px;
+    color:#f0c7bb;background:transparent;border:1px solid rgba(200,120,100,.45);
+    border-radius:999px;padding:4px 11px;
+  }
+  .retry:hover{background:rgba(200,120,100,.15)}
+
+  .typing{display:inline-flex;gap:4px;align-items:center;height:18px}
+  .typing i{
+    width:5px;height:5px;border-radius:50%;background:#8a8377;display:block;
+    animation:blink 1.2s infinite ease-in-out;
+  }
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+  /* ── composer ─────────────────────────────────────────── */
+  .composer{
+    flex:none;
+    background:linear-gradient(0deg, rgba(10,18,26,.98) 0%, rgba(10,18,26,.90) 60%, rgba(10,18,26,.45) 85%, rgba(10,18,26,0) 100%);
+    padding:10px 18px calc(10px + env(safe-area-inset-bottom));
+  }
+  .composer-inner{width:min(720px,100%);margin:0 auto}
+  .composer-row{display:flex;align-items:flex-end;gap:10px}
+  textarea{
+    flex:1;min-width:0;resize:none;max-height:120px;
+    padding:10px 13px;border-radius:12px;
+    background:rgba(0,0,0,.34);border:1px solid rgba(198,164,99,.24);
+    color:#f2e8d4;font-family:inherit;font-size:13.5px;line-height:1.6;outline:none;
+  }
+  textarea::placeholder{color:rgba(239,230,212,.34)}
+  textarea:focus{border-color:rgba(198,164,99,.62);box-shadow:0 0 0 3px rgba(198,164,99,.1)}
+  .send{
+    flex:none;height:40px;padding:0 18px;border-radius:12px;cursor:pointer;
+    border:1px solid rgba(198,164,99,.5);background:rgba(198,164,99,.2);color:#f6eddc;
+    font-family:inherit;font-size:13px;letter-spacing:.06em;
+    transition:background-color .15s ease,opacity .15s ease;
+  }
+  .send:hover:not(:disabled){background:rgba(198,164,99,.32)}
+  .send:disabled{opacity:.45;cursor:default}
+  .composer-note{margin:8px 0 0;font-size:10.5px;color:rgba(239,230,212,.38);letter-spacing:.04em;text-align:center}
+
+  @media (max-width:768px){
+    .chat-bar{padding:10px 12px}
+    .chat-log{padding:16px 12px 8px}
+    .composer{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+    .bubble-wrap{max-width:80%}
+    .chat-clear{padding:5px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="talk-bg" aria-hidden="true"><div class="talk-bg-photo"></div><div class="talk-bg-veil"></div></div>
+<div class="chat">
+  <header class="chat-bar">
+    <a class="back" href="/annals/" aria-label="返回哲学年鉴" title="返回">←</a>
+    <div class="chat-who">
+      <div class="avatar" id="bar-avatar">哲</div>
+      <div class="who-text">
+        <div class="who-name"><span id="bar-name">哲学家</span><span class="who-school" id="bar-school">模拟</span></div>
+        <div class="who-status" id="bar-status">在线 · 风格模拟</div>
+      </div>
+    </div>
+    <button type="button" class="chat-clear" id="clear">清空</button>
+  </header>
+
+  <div class="chat-log" id="log">
+    <div class="log-inner" id="log-inner"></div>
+  </div>
+
+  <div class="composer">
+    <div class="composer-inner">
+      <div class="composer-row">
+        <textarea id="input" rows="1" placeholder="说点什么…（Enter 发送，Shift+Enter 换行）" aria-label="输入消息"></textarea>
+        <button type="button" class="send" id="send">发送</button>
+      </div>
+      <p class="composer-note">本窗口为哲学家风格模拟对话，非本人原话。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PEOPLE = {
+    socrates: { name: '苏格拉底', school: '古希腊', avatar: '苏', hi: '又是你。先别急着要答案——说说你卡在哪儿。' },
+    plato: { name: '柏拉图', school: '古希腊', avatar: '柏', hi: '坐。你说的那件事，是影子还是影子背后的东西？' },
+    aristotle: { name: '亚里士多德', school: '古希腊', avatar: '亚', hi: '别讲大道理，先说你具体在什么处境里。' },
+    descartes: { name: '笛卡尔', school: '唯理论', avatar: '笛', hi: '先把你能怀疑的都怀疑掉，剩下的我们再谈。' },
+    hume: { name: '休谟', school: '经验论', avatar: '休', hi: '你说“因为所以”——那个“所以”，你亲眼见过吗？' },
+    kant: { name: '康德', school: '德国观念论', avatar: '康', hi: '先问一句：如果人人都这么做，这事还成立吗？' },
+    nietzsche: { name: '尼采', school: '意志主义', avatar: '尼', hi: '你嘴里的“应该”，是谁写的？查过作者没有？' },
+    wittgenstein: { name: '维特根斯坦', school: '分析哲学', avatar: '维', hi: '先把问题说清楚。说不清的，多半是句子坏了。' },
+    camus: { name: '加缪', school: '存在主义', avatar: '加', hi: '世界不回答你，这不耽误你把石头推上去。' },
+    zhuangzi: { name: '庄子', school: '道家', avatar: '庄', hi: '急什么。你昨晚梦见什么了？' },
+    confucius: { name: '孔子', school: '儒家', avatar: '孔', hi: '先坐。你自己那一份，做到了几分？' },
+    wangyangming: { name: '王阳明', school: '心学', avatar: '王', hi: '道理你都懂。那你做了吗？' }
+  };
+
+  var FALLBACK = '这位哲学家正在喝茶，请换个问题或换一位。';
+  var MAX_CHARS = 240;
+
+  var id = window.location.pathname.split('/').filter(Boolean).pop() || '';
+  var person = PEOPLE[id];
+  if (!person) {
+    id = 'socrates';
+    person = PEOPLE[id];
+  }
+
+  var KEY = 'chat_history_' + id;
+  var log = document.getElementById('log');
+  var inner = document.getElementById('log-inner');
+  var input = document.getElementById('input');
+  var sendBtn = document.getElementById('send');
+  var clearBtn = document.getElementById('clear');
+
+  document.getElementById('bar-avatar').textContent = person.avatar;
+  document.getElementById('bar-name').textContent = person.name;
+  document.getElementById('bar-school').textContent = person.school;
+  document.title = person.name + ' · 哲学年鉴';
+  document.getElementById('bar-status').textContent = '在线 · ' + person.school + ' · 风格模拟';
+
+  var messages = load();
+  var busy = false;
+
+  function load() {
+    try {
+      var raw = JSON.parse(window.localStorage.getItem(KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter(function (m) { return m && m.text; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save() {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(messages.slice(-200)));
+    } catch (e) { /* storage full or blocked */ }
+  }
+
+  function stamp(ts) {
+    var d = new Date(ts || Date.now());
+    var h = d.getHours();
+    var m = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  function minuteOf(ts) {
+    return Math.floor((ts || 0) / 60000);
+  }
+
+  function avatarEl() {
+    var el = document.createElement('div');
+    el.className = 'avatar';
+    el.textContent = person.avatar;
+    return el;
+  }
+
+  function render() {
+    inner.innerHTML = '';
+    inner.classList.toggle('has-msg', messages.length > 0);
+
+    if (!messages.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.appendChild(avatarEl());
+      var p = document.createElement('p');
+      p.textContent = person.hi;
+      empty.appendChild(p);
+      var hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = '风格模拟 · 非本人原话';
+      empty.appendChild(hint);
+      inner.appendChild(empty);
+      return;
+    }
+
+    var lastMinute = -1;
+    messages.forEach(function (msg) {
+      var isUser = msg.role === 'user';
+      var row = document.createElement('div');
+      row.className = 'msg ' + (msg.role === 'error' ? 'error' : isUser ? 'user' : 'bot');
+
+      if (!isUser) row.appendChild(avatarEl());
+
+      var wrap = document.createElement('div');
+      wrap.className = 'bubble-wrap';
+
+      var bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = msg.text;
+      wrap.appendChild(bubble);
+
+      if (msg.role === 'error' && msg.retry) {
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'retry';
+        retry.textContent = '重试';
+        retry.addEventListener('click', function () {
+          messages = messages.filter(function (m) { return m !== msg; });
+          save();
+          render();
+          ask(msg.retry);
+        });
+        wrap.appendChild(retry);
+      }
+
+      var minute = minuteOf(msg.ts);
+      if (minute !== lastMinute) {
+        var time = document.createElement('div');
+        time.className = 'time';
+        time.textContent = stamp(msg.ts);
+        wrap.appendChild(time);
+        lastMinute = minute;
+      }
+
+      row.appendChild(wrap);
+      inner.appendChild(row);
+    });
+  }
+
+  function scrollToEnd() {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function push(message) {
+    messages.push(message);
+    save();
+    render();
+    scrollToEnd();
+  }
+
+  function typingRow() {
+    var row = document.createElement('div');
+    row.className = 'msg bot';
+    row.appendChild(avatarEl());
+    var wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    var dots = document.createElement('span');
+    dots.className = 'typing';
+    for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('i'));
+    bubble.appendChild(dots);
+    wrap.appendChild(bubble);
+    row.appendChild(wrap);
+    inner.appendChild(row);
+    scrollToEnd();
+    return bubble;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    sendBtn.disabled = value;
+    input.disabled = value;
+  }
+
+  function tidy(text) {
+    var out = String(text || '').trim();
+    try {
+      var nameRe = new RegExp('^[「『"“\']?' + person.name + '[」』"”\']?\\s*[：:]\\s*');
+      out = out.replace(nameRe, '');
+    } catch (e) { /* ignore */ }
+    out = out.replace(/^[「『“"]+/, '').replace(/[」』”"]+$/, '');
+    out = out.replace(/\*\*/g, '').replace(/^[-*]\s+/gm, '');
+    if (out.length > 120) {
+      var cut = out.slice(0, 120);
+      var last = Math.max(
+        cut.lastIndexOf('。'), cut.lastIndexOf('？'), cut.lastIndexOf('！'), cut.lastIndexOf('…')
+      );
+      out = last > 30 ? cut.slice(0, last + 1) : cut + '…';
+    }
+    return out.trim();
+  }
+
+  function ask(text) {
+    var question = String(text || '').trim();
+    if (!question || busy) return;
+
+    push({ role: 'user', text: question, ts: Date.now() });
+    setBusy(true);
+    var bubble = typingRow();
+
+    var history = messages
+      .filter(function (m) { return m.role === 'user' || m.role === 'bot'; })
+      .slice(-8, -1)
+      .map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', text: m.text }; });
+
+    var buffer = '';
+    var failed = false;
+
+    fetch('/annals/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ philosopher: id, question: question, history: history })
+    }).then(function (response) {
+      if (!response.ok || !response.body) throw new Error('bad response');
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var rest = '';
+
+      function handle(raw) {
+        var name = 'message';
+        var data = '';
+        raw.split(/\n/).forEach(function (line) {
+          if (line.indexOf('event:') === 0) name = line.slice(6).trim();
+          else if (line.indexOf('data:') === 0) data += line.slice(5).trim();
+        });
+        if (!data) return;
+        var payload;
+        try { payload = JSON.parse(data); } catch (e) { return; }
+        if (name === 'delta') {
+          buffer += payload.text || '';
+          bubble.textContent = buffer.slice(0, MAX_CHARS);
+          scrollToEnd();
+        } else if (name === 'error') {
+          failed = true;
+          buffer = payload.message || FALLBACK;
+        }
+      }
+
+      function pump() {
+        return reader.read().then(function (result) {
+          if (result.done) {
+            if (rest.trim()) handle(rest);
+            return;
+          }
+          rest += decoder.decode(result.value, { stream: true });
+          var cut;
+          while ((cut = rest.indexOf('\n\n')) >= 0) {
+            handle(rest.slice(0, cut));
+            rest = rest.slice(cut + 2);
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(function () {
+      failed = true;
+      buffer = FALLBACK;
+    }).then(function () {
+      var finalText = tidy(buffer);
+      if (failed || !finalText) {
+        bubble.textContent = FALLBACK;
+        messages.push({ role: 'error', text: FALLBACK, ts: Date.now(), retry: question });
+        save();
+        render();
+        scrollToEnd();
+      } else {
+        bubble.textContent = finalText;
+        messages.push({ role: 'bot', text: finalText, ts: Date.now() });
+        save();
+        render();
+        scrollToEnd();
+      }
+      setBusy(false);
+      autoGrow();
+      input.focus();
+    });
+  }
+
+  function autoGrow() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(120, input.scrollHeight) + 'px';
+  }
+
+  sendBtn.addEventListener('click', function () {
+    var value = input.value;
+    if (!value.trim() || busy) return;
+    input.value = '';
+    autoGrow();
+    ask(value);
+  });
+
+  input.addEventListener('input', autoGrow);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendBtn.click();
+    }
+  });
+
+  clearBtn.addEventListener('click', function () {
+    if (busy) return;
+    messages = [];
+    save();
+    render();
+    input.focus();
+  });
+
+  render();
+  scrollToEnd();
+  input.focus();
+})();
+</script>
+</body>
+</html>

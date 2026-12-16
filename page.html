@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哲学年鉴 · Philosophical Annals</title>
+<script>
+  /* 只有「从哲学家对话返回」时不播动画；正常进入仍然播放。
+     手动跳过：?splash=0；强制播放：?splash=1 */
+  try {
+    var navEntry = performance.getEntriesByType('navigation')[0];
+    var cameBack = navEntry && navEntry.type === 'back_forward';
+    var returning = sessionStorage.getItem('annals.return') === '1';
+    if (returning) sessionStorage.removeItem('annals.return');
+    var forced = /[?&]splash=1/.test(location.search);
+    var skip = /[?&]splash=0/.test(location.search) || cameBack || returning;
+    if (!forced && skip) document.documentElement.classList.add('no-splash');
+  } catch (e) { /* private mode */ }
+</script>
+<style>
+  :root{
+    --ink:#060d14;
+    --ink-1:#0a151f;
+    --ink-2:#0f1e2b;
+    --paper:#efe7d5;
+    --paper-2:#d6cdb9;
+    --paper-3:#8f8b7f;
+    --gold:#c9a86a;
+    --gold-2:#8a6f42;
+    --line:rgba(201,168,106,.24);
+    --sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  }
+  /* 深色滚动条：系统浅色滚动条会在右侧留一道白边 */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:#060d14}
+  ::-webkit-scrollbar-thumb{background:#243241;border-radius:8px;border:2px solid #060d14}
+  ::-webkit-scrollbar-thumb:hover{background:#33475c}
+  ::-webkit-scrollbar-corner{background:#060d14}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;color-scheme:dark;overflow:hidden}
+  .no-splash .splash{display:none !important}
+  .no-splash .app{opacity:1;transform:none;transition:none}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#243241 #060d14;
+  }
+
+  /* ── splash ───────────────────────────────────────────── */
+  .splash{
+    position:fixed;inset:0;z-index:50;
+    display:grid;place-items:center;
+    background:
+      radial-gradient(120% 95% at 50% 34%, #14283a 0%, #0a151f 40%, #050b11 100%);
+    transition:opacity .8s ease;will-change:opacity;contain:paint;
+    overflow:hidden;
+  }
+  .splash::before{
+    content:"";position:absolute;inset:0;
+    background-image:
+      linear-gradient(to right, rgba(201,168,106,.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(201,168,106,.055) 1px, transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:radial-gradient(58% 52% at 50% 46%, #000 0%, transparent 76%);
+    mask-image:radial-gradient(58% 52% at 50% 46%, #000 0%, transparent 76%);
+    opacity:0;animation:fade 1.6s .1s ease forwards;
+  }
+  .splash::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(70% 60% at 50% 50%, transparent 40%, rgba(3,7,11,.75) 100%);
+    pointer-events:none;
+  }
+  .splash[data-state="done"]{opacity:0;pointer-events:none}
+
+  /* 《雅典学院》分幕登场：穹顶、人群、前排、墙裙四层依次显影；四层共用同一张图、
+     同一几何，叠合处严丝合缝，最后拼成完整的一幅。 */
+  .splash-scene{
+    position:absolute;inset:-3%;
+    animation:splash-push 11s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  .splash-layer{
+    position:absolute;inset:0;
+    background:url('/annals/art/school-of-athens.jpg') center 42%/cover no-repeat;
+    opacity:0;
+    animation:splash-layer-in 2.6s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  .l1{
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 27%,transparent 41%);
+    mask-image:linear-gradient(180deg,#000 0%,#000 27%,transparent 41%);
+    animation-delay:.25s;
+  }
+  .l2{
+    -webkit-mask-image:linear-gradient(180deg,transparent 22%,#000 34%,#000 52%,transparent 64%);
+    mask-image:linear-gradient(180deg,transparent 22%,#000 34%,#000 52%,transparent 64%);
+    animation-delay:.95s;
+  }
+  .l3{
+    -webkit-mask-image:linear-gradient(180deg,transparent 50%,#000 62%,#000 74%,transparent 86%);
+    mask-image:linear-gradient(180deg,transparent 50%,#000 62%,#000 74%,transparent 86%);
+    animation-delay:1.65s;
+  }
+  .l4{
+    -webkit-mask-image:linear-gradient(180deg,transparent 76%,#000 88%,#000 100%);
+    mask-image:linear-gradient(180deg,transparent 76%,#000 88%,#000 100%);
+    animation-delay:2.35s;
+  }
+  @keyframes splash-layer-in{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+  @keyframes splash-push{
+    from{transform:scale(1.07)}
+    to{transform:scale(1)}
+  }
+  .splash-wash{
+    position:absolute;inset:0;opacity:0;
+    background:
+      radial-gradient(50% 34% at 50% 50%, rgba(3,8,12,.50) 0%, rgba(3,8,12,.24) 52%, rgba(3,8,12,0) 80%),
+      linear-gradient(180deg, rgba(6,13,20,.44) 0%, rgba(6,13,20,.03) 36%, rgba(6,13,20,.80) 100%),
+      radial-gradient(128% 96% at 50% 48%, rgba(6,13,20,0) 44%, rgba(4,9,14,.46) 100%);
+    animation:fade 1.4s .3s ease forwards;
+  }
+
+  /* 中缝向左右拉开的双扇门：门是墨色，门缝镶一道暗金线，拉开后才露出壁画。 */
+  .splash-door{
+    position:absolute;top:0;bottom:0;width:50%;z-index:0;
+    background:linear-gradient(90deg,#060d14 0%,#060d14 86%,rgba(6,13,20,.84) 100%);
+    box-shadow:inset -1px 0 0 rgba(201,168,106,.26);
+    will-change:transform;
+  }
+  .splash-door.right{
+    background:linear-gradient(270deg,#060d14 0%,#060d14 86%,rgba(6,13,20,.84) 100%);
+    box-shadow:inset 1px 0 0 rgba(201,168,106,.26);
+  }
+  .splash-door.left{left:0;animation:splash-door-left 4.2s cubic-bezier(.76,0,.24,1) .3s forwards}
+  .splash-door.right{right:0;animation:splash-door-right 4.2s cubic-bezier(.76,0,.24,1) .3s forwards}
+  @keyframes splash-door-left{to{transform:translateX(-101%)}}
+  @keyframes splash-door-right{to{transform:translateX(101%)}}
+  .stage{position:relative;z-index:1;display:grid;justify-items:center;gap:16px;text-align:center;padding:24px}
+  .stage::before{
+    content:"";position:absolute;left:50%;top:50%;width:min(820px,88vw);height:320px;
+    transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+    background:radial-gradient(50% 50% at 50% 50%, rgba(3,8,12,.74) 0%, rgba(3,8,12,.44) 52%, rgba(3,8,12,0) 100%);
+    filter:blur(14px);
+  }
+  .ring{position:absolute;top:50%;left:50%;width:300px;height:300px;transform:translate(-50%,-50%);pointer-events:none}
+  .ring .r1{fill:none;stroke:rgba(201,168,106,.55);stroke-width:1;stroke-dasharray:603;stroke-dashoffset:603;animation:draw 1.7s cubic-bezier(.2,.9,.2,1) forwards}
+  .ring .r2{fill:none;stroke:rgba(201,168,106,.3);stroke-width:1;stroke-dasharray:3 11;transform-origin:120px 120px;opacity:0;animation:fade 1s .9s forwards, spin 48s linear 1s infinite}
+  .ring .r3{fill:none;stroke:rgba(201,168,106,.14);stroke-width:1;stroke-dasharray:602;stroke-dashoffset:602;animation:draw 2.2s .25s cubic-bezier(.2,.9,.2,1) forwards}
+
+  .eyebrow{
+    font-size:10px;letter-spacing:.44em;color:var(--gold);
+    opacity:0;animation:fade 1s 1.05s ease forwards;
+    padding-left:.44em;
+  }
+  .word{
+    margin:2px 0 0;font-family:var(--serif);font-weight:500;
+    font-size:clamp(40px,7vw,62px);letter-spacing:.16em;padding-left:.16em;
+    color:var(--paper);text-shadow:0 0 46px rgba(201,168,106,.16);
+  }
+  .word span{
+    display:inline-block;opacity:0;transform:translateY(16px);
+    animation:rise 1s cubic-bezier(.16,1,.3,1) forwards;
+    animation-delay:calc(1.35s + var(--i) * .12s);
+  }
+  .rule{height:1px;width:0;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:rule 1.2s 2.45s cubic-bezier(.16,1,.3,1) forwards}
+  .sub{font-size:12px;letter-spacing:.28em;color:var(--paper-3);opacity:0;animation:fade 1s 3s ease forwards}
+
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes rise{to{opacity:1;transform:none}}
+  @keyframes fade{to{opacity:1}}
+  @keyframes rule{to{width:260px}}
+
+  /* ── app ──────────────────────────────────────────────── */
+    /* ── background painting ──────────────────────────────── */
+  .fig{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#060d14}
+  .fig-photo{
+    position:absolute;inset:-2%;
+    background-image:url('/annals/art/background.jpg');
+    background-size:cover;background-position:center 46%;background-repeat:no-repeat;
+    opacity:var(--fig-opacity,.34);
+    filter:saturate(.62) sepia(.10) contrast(.92) brightness(.84);
+  }
+  .fig-veil{
+    position:absolute;inset:0;opacity:var(--veil-opacity,1);
+    background:
+      linear-gradient(180deg, rgba(6,13,20,.80) 0%, rgba(6,13,20,.52) 34%, rgba(6,13,20,.72) 72%, #060d14 100%),
+      radial-gradient(105% 85% at 50% 38%, rgba(6,13,20,.10) 0%, rgba(4,9,14,.74) 100%),
+      linear-gradient(90deg, rgba(8,20,32,.55) 0%, rgba(8,20,32,0) 38%, rgba(8,20,32,0) 62%, rgba(8,20,32,.55) 100%);
+  }
+  .app{position:relative;z-index:1;
+    height:100vh;height:100dvh;display:flex;flex-direction:row;overflow:hidden;
+    opacity:0;transform:translateY(12px);
+    transition:opacity .7s ease, transform .9s cubic-bezier(.16,1,.3,1);
+  }
+  .app.live{opacity:1;transform:none}
+
+  .bar{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:20px 30px;border-bottom:1px solid rgba(201,168,106,.13);
+    background:linear-gradient(180deg, rgba(12,24,34,.85), rgba(6,13,20,0));
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .seal{
+    width:28px;height:28px;border:1px solid var(--gold);border-radius:7px;
+    display:grid;place-items:center;color:var(--gold);
+    font-family:var(--serif);font-size:14px;line-height:1;
+    box-shadow:inset 0 0 12px rgba(201,168,106,.14);
+  }
+  .brand b{display:block;font-size:13px;font-weight:600;letter-spacing:.2em}
+  .brand small{display:block;font-size:8.5px;letter-spacing:.3em;color:var(--paper-3);margin-top:2px}
+  .back{
+    color:var(--paper-3);text-decoration:none;font-size:12px;letter-spacing:.06em;
+    border:1px solid rgba(201,168,106,.18);padding:7px 13px;border-radius:999px;
+    transition:color .2s ease,border-color .2s ease;
+  }
+  .back:hover{color:var(--gold);border-color:rgba(201,168,106,.55)}
+
+  .main{flex:1;display:flex;justify-content:center;padding:46px 24px 90px;overflow-y:auto;overscroll-behavior:contain}
+  .wrap{width:min(768px,100%)}
+
+  .hero{transition:opacity .35s ease, transform .45s cubic-bezier(.16,1,.3,1)}
+  .hero.gone{opacity:0;transform:translateY(-14px);pointer-events:none;position:absolute}
+  .hero-eyebrow{text-align:center;font-size:9.5px;letter-spacing:.46em;color:var(--gold-2);padding-left:.46em}
+  .hero h2{
+    margin:16px 0 0;text-align:center;font-family:var(--serif);font-weight:500;
+    font-size:clamp(30px,4.6vw,42px);letter-spacing:.16em;padding-left:.16em;color:var(--paper);
+  }
+  .hero p{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.8;color:var(--paper-3);letter-spacing:.04em}
+
+  form{display:flex;align-items:center;gap:12px;margin-top:38px;padding-bottom:10px;border-bottom:1px solid var(--line);transition:border-color .25s ease}
+  form:focus-within{border-color:rgba(201,168,106,.6)}
+  input{
+    flex:1;min-width:0;background:transparent;border:0;outline:none;
+    color:var(--paper);font-family:inherit;font-size:19px;letter-spacing:.05em;padding:8px 2px;
+  }
+  input::placeholder{color:#56636f;letter-spacing:.02em}
+  .go{
+    flex:none;cursor:pointer;font-family:inherit;font-size:12.5px;letter-spacing:.16em;
+    color:var(--gold);background:transparent;border:1px solid rgba(201,168,106,.4);
+    padding:10px 18px;border-radius:999px;transition:background-color .2s ease,color .2s ease,border-color .2s ease;
+  }
+  .go:hover:not(:disabled){background:rgba(201,168,106,.12);border-color:var(--gold)}
+  .go:disabled{opacity:.4;cursor:default}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
+  .chip{
+    cursor:pointer;font-family:inherit;font-size:11.5px;letter-spacing:.1em;
+    color:var(--paper-3);background:transparent;border:1px solid rgba(201,168,106,.16);
+    padding:6px 13px;border-radius:999px;transition:color .2s ease,border-color .2s ease;
+  }
+  .chip:hover{color:var(--paper-2);border-color:rgba(201,168,106,.45)}
+
+  /* ── entry ────────────────────────────────────────────── */
+  .entry{
+    border:1px solid var(--line);border-radius:18px;
+    background:linear-gradient(180deg, rgba(18,31,43,.92), rgba(8,16,24,.92));
+    box-shadow:0 40px 90px -50px #000, inset 0 1px 0 rgba(255,255,255,.04);
+    padding:24px 28px 28px;
+    animation:cardIn .5s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .entry-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid rgba(201,168,106,.14);
+  }
+  .entry-head .name{font-family:var(--serif);font-size:20px;letter-spacing:.14em;color:var(--paper)}
+  .entry-head .meta{font-size:10.5px;letter-spacing:.12em;color:var(--paper-3);white-space:nowrap}
+  .entry-body h3{
+    font-size:10.5px;font-weight:600;letter-spacing:.3em;color:var(--gold);
+    margin:26px 0 10px;padding-left:11px;border-left:2px solid rgba(201,168,106,.65);
+  }
+  .entry-body h3:first-child{margin-top:0}
+  .entry-body p{margin:0 0 9px;font-size:14.5px;line-height:1.95;color:#d9d1c0;letter-spacing:.012em}
+  .entry-body p.gap{height:2px;margin:0}
+  .entry-body ul{margin:4px 0 12px;padding-left:17px}
+  .entry-body li{font-size:14px;line-height:1.92;color:#cdc5b4;margin:3px 0}
+  .entry-body strong{color:var(--paper);font-weight:600}
+  .entry-body em{color:var(--paper-2)}
+  .caret{display:inline-block;width:7px;height:1em;background:var(--gold);vertical-align:-1px;margin-left:2px;animation:blink 1.05s steps(2) infinite}
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .sources{margin-top:20px;padding-top:14px;border-top:1px solid rgba(201,168,106,.16)}
+  .sources h4{margin:0 0 8px;font-size:9.5px;letter-spacing:.28em;color:var(--gold-2);font-weight:600}
+  .sources ol{margin:0;padding-left:17px}
+  .sources li{margin:3px 0;font-size:12px;line-height:1.7;color:var(--paper-3)}
+  .sources a{color:#a9bdd4;text-decoration:none;border-bottom:1px solid rgba(169,189,212,.25)}
+  .sources a:hover{color:var(--paper-2);border-color:rgba(201,168,106,.5)}
+  .err{color:#dfa38c;font-size:13px;line-height:1.8;margin:6px 0 0}
+  .again{
+    margin-top:22px;cursor:pointer;font-family:inherit;font-size:11.5px;letter-spacing:.16em;
+    color:var(--paper-3);background:transparent;border:0;border-bottom:1px solid rgba(201,168,106,.3);
+    padding:4px 0;transition:color .2s ease,border-color .2s ease;
+  }
+  .again:hover{color:var(--gold);border-color:var(--gold)}
+
+
+  /* ── 右侧任务栏 ───────────────────────────────────────── */
+  .work{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+  .panel{
+    position:relative;flex:0 0 auto;width:320px;display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg, rgba(16,24,30,.97), rgba(9,15,20,.97));
+    border-left:1px solid rgba(198,164,99,.22);
+    transition:width .2s ease-out;
+  }
+  .panel.is-dragging{transition:none}
+  .panel.collapsed{width:48px}
+  .panel.collapsed .panel-head,.panel.collapsed .panel-body{display:none}
+  .panel:not(.collapsed) .panel-rail{display:none}
+  .panel-grip{position:absolute;left:0;top:0;bottom:0;width:6px;cursor:col-resize;z-index:3}
+  .panel-grip:hover,.panel-grip:active{background:rgba(198,164,99,.18)}
+  .panel-head{
+    flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:14px 12px 12px 16px;border-bottom:1px solid rgba(198,164,99,.16);
+  }
+  .panel-title{display:flex;align-items:center;gap:9px;min-width:0}
+  .panel-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 9px rgba(198,164,99,.8);flex:none}
+  .panel-title b{font-size:13px;letter-spacing:.14em;color:#f1e6d0;white-space:nowrap}
+  .panel-fold{
+    width:26px;height:26px;border-radius:8px;border:1px solid rgba(198,164,99,.25);
+    background:transparent;color:rgba(241,230,208,.75);cursor:pointer;font-size:13px;line-height:1;
+    transition:color .15s ease,border-color .15s ease,background-color .15s ease;
+  }
+  .panel-fold:hover{color:#f1e6d0;border-color:rgba(198,164,99,.6);background:rgba(198,164,99,.12)}
+  .panel-fold:focus-visible,.panel-item:focus-visible,.rail-btn:focus-visible,.panel-toggle:focus-visible{
+    outline:2px solid rgba(198,164,99,.6);outline-offset:2px;
+  }
+  .panel-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 12px 10px;gap:10px}
+  .panel-search input{
+    width:100%;height:34px;padding:0 11px;border-radius:9px;
+    background:rgba(0,0,0,.32);border:1px solid rgba(198,164,99,.2);
+    color:#efe6d4;font-family:inherit;font-size:12.5px;outline:none;
+  }
+  .panel-search input::placeholder{color:rgba(239,230,212,.35)}
+  .panel-search input:focus{border-color:rgba(198,164,99,.6);box-shadow:0 0 0 3px rgba(198,164,99,.1)}
+  .panel-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+  .panel-list::-webkit-scrollbar{width:8px}
+  .panel-list::-webkit-scrollbar-thumb{background:#2c3a48;border-radius:4px}
+  .panel-item{
+    display:flex;gap:10px;align-items:center;width:100%;text-align:left;
+    padding:9px 8px;border-radius:11px;background:transparent;border:1px solid transparent;
+    cursor:pointer;font-family:inherit;color:inherit;
+    transition:background-color .15s ease,border-color .15s ease;
+  }
+  .panel-item:hover{background:rgba(198,164,99,.08);border-color:rgba(198,164,99,.18)}
+  .panel-item:active{background:rgba(198,164,99,.14)}
+  .panel-avatar{
+    flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+    background:rgba(198,164,99,.14);border:1px solid rgba(198,164,99,.34);
+    color:#e8d6a8;font-family:var(--serif);font-size:15px;line-height:1;
+  }
+  .panel-info{min-width:0;flex:1}
+  .panel-name{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#efe6d4}
+  .panel-school{
+    flex:none;font-size:9.5px;letter-spacing:.06em;color:#c6a463;
+    border:1px solid rgba(198,164,99,.3);border-radius:999px;padding:1px 6px;
+  }
+  .panel-last{margin-top:3px;font-size:11px;color:rgba(239,230,212,.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .panel-empty{margin:6px 0 0;font-size:11.5px;color:rgba(239,230,212,.45);text-align:center}
+  .panel-note{flex:none;margin:0;font-size:9.5px;letter-spacing:.06em;color:rgba(239,230,212,.32);text-align:center}
+  .panel-rail{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0}
+  .rail-btn{
+    width:28px;height:28px;border-radius:8px;border:1px solid rgba(198,164,99,.28);
+    background:transparent;color:#e8d6a8;cursor:pointer;font-size:13px;line-height:1;
+  }
+  .rail-btn:hover{background:rgba(198,164,99,.14);border-color:rgba(198,164,99,.55)}
+  .rail-label{writing-mode:vertical-rl;font-size:10px;letter-spacing:.34em;color:rgba(239,230,212,.5)}
+  .panel-toggle{display:none}
+  .panel-scrim{position:fixed;inset:0;background:rgba(4,8,12,.62);z-index:55}
+
+  @media (max-width:768px){
+    .panel{
+      position:fixed;top:0;right:0;bottom:0;width:min(320px,86vw);z-index:60;
+      transform:translateX(102%);transition:transform .2s ease-out;
+      border-left:1px solid rgba(198,164,99,.3);box-shadow:-24px 0 60px -30px #000;
+    }
+    .panel.open{transform:none}
+    .panel.collapsed{width:min(320px,86vw)}
+    .panel.collapsed .panel-head,.panel.collapsed .panel-body{display:flex}
+    .panel.collapsed .panel-rail{display:none}
+    .panel-grip{display:none}
+    .panel-toggle{
+      display:grid;place-items:center;position:fixed;right:16px;bottom:20px;z-index:56;
+      width:46px;height:46px;border-radius:50%;cursor:pointer;
+      border:1px solid rgba(198,164,99,.45);background:rgba(18,26,32,.94);
+      color:#e8d6a8;font-family:var(--serif);font-size:15px;
+      box-shadow:0 14px 34px -14px #000;
+    }
+  }
+  @media (max-width:640px){
+    .bar{padding:16px 18px}
+    .main{padding:32px 18px 64px}
+    .entry{padding:20px 18px 22px;border-radius:14px}
+    input{font-size:16px}
+    .word{letter-spacing:.1em}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .splash{transition:opacity .3s ease}
+    .ring .r1,.ring .r2,.ring .r3,.word span,.eyebrow,.sub,.rule,.splash::before{animation-duration:.01ms !important;animation-delay:0s !important;opacity:1;transform:none;stroke-dashoffset:0;width:260px}
+    .splash-scene{animation:none !important}
+    .splash-layer{animation:none !important;opacity:1;transform:none}
+    .splash-wash{animation:none !important;opacity:1}
+    .splash-door{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="fig" aria-hidden="true"><div class="fig-photo"></div><div class="fig-veil"></div></div>
+
+<div class="splash" id="splash">
+  <div class="splash-scene" aria-hidden="true">
+    <div class="splash-layer l1"></div>
+    <div class="splash-layer l2"></div>
+    <div class="splash-layer l3"></div>
+    <div class="splash-layer l4"></div>
+  </div>
+  <div class="splash-door left" aria-hidden="true"></div>
+  <div class="splash-door right" aria-hidden="true"></div>
+  <div class="splash-wash" aria-hidden="true"></div>
+  <svg class="ring" viewBox="0 0 240 240" aria-hidden="true">
+    <circle class="r3" cx="120" cy="120" r="112"/>
+    <circle class="r1" cx="120" cy="120" r="96"/>
+    <circle class="r2" cx="120" cy="120" r="74"/>
+  </svg>
+  <div class="stage">
+    <div class="eyebrow">PHILOSOPHICAL ANNALS</div>
+    <h1 class="word" aria-label="哲学年鉴">
+      <span style="--i:0">哲</span><span style="--i:1">学</span><span style="--i:2">年</span><span style="--i:3">鉴</span>
+    </h1>
+    <div class="rule"></div>
+    <div class="sub">一部可交互的简明哲学辞典</div>
+  </div>
+</div>
+
+<main class="app" id="app" aria-hidden="true">
+  <div class="work">
+  <header class="bar">
+    <div class="brand">
+      <div class="seal">年</div>
+      <div>
+        <b>哲学年鉴</b>
+        <small>PHILOSOPHICAL ANNALS</small>
+      </div>
+    </div>
+    <a class="back" href="/">返回 Harness</a>
+  </header>
+
+  <div class="main">
+    <div class="wrap">
+      <section class="hero" id="hero">
+        <div class="hero-eyebrow">A CONCISE DICTIONARY</div>
+        <h2>查一个词条</h2>
+        <p>输入一位哲学家，或一个哲学概念。</p>
+        <form id="form" autocomplete="off">
+          <input id="q" type="text" placeholder="康德、庄子、绝对精神、电车难题……" aria-label="哲学家或哲学概念" spellcheck="false">
+          <button class="go" id="go" type="submit">释义</button>
+        </form>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="entry" id="entry" hidden>
+        <div class="entry-head">
+          <div class="name" id="entry-name">词条</div>
+          <div class="meta" id="entry-meta"></div>
+        </div>
+        <div class="entry-body" id="entry-body"></div>
+        <div class="sources" id="entry-sources" hidden></div>
+        <button class="again" id="again" type="button">再查一个词条</button>
+      </section>
+
+    </div>
+  </div>
+  </div>
+
+  <aside class="panel" id="panel" aria-label="哲学家对话">
+    <div class="panel-grip" id="panel-grip" role="separator" aria-orientation="vertical" title="拖动调整宽度"></div>
+    <div class="panel-head">
+      <div class="panel-title"><span class="panel-dot" aria-hidden="true"></span><b>哲学家对话</b></div>
+      <button type="button" class="panel-fold" id="panel-fold" aria-expanded="true" aria-controls="panel-body" title="折叠侧栏">‹</button>
+    </div>
+    <div class="panel-body" id="panel-body">
+      <div class="panel-search">
+        <input id="panel-q" type="search" placeholder="搜索姓名或学派" aria-label="搜索哲学家" autocomplete="off">
+      </div>
+      <div class="panel-list" id="panel-list" role="list"></div>
+      <p class="panel-empty" id="panel-empty" hidden>没有匹配的哲学家，换个名字或学派试试。</p>
+      <p class="panel-note">风格模拟对话 · 非本人原话</p>
+    </div>
+    <div class="panel-rail" id="panel-rail" hidden>
+      <button type="button" class="rail-btn" id="rail-open" aria-label="展开侧栏" title="展开">›</button>
+      <span class="rail-label">哲学家对话</span>
+    </div>
+  </aside>
+
+  <button type="button" class="panel-toggle" id="panel-toggle" aria-label="打开哲学家对话">哲</button>
+  <div class="panel-scrim" id="panel-scrim" hidden></div>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var EXAMPLES = ['康德', '庄子', '绝对精神', '电车难题', '存在主义', 'categorical imperative'];
+  var splash = document.getElementById('splash');
+  var app = document.getElementById('app');
+  var hero = document.getElementById('hero');
+  var form = document.getElementById('form');
+  var input = document.getElementById('q');
+  var go = document.getElementById('go');
+  var chips = document.getElementById('chips');
+  var entry = document.getElementById('entry');
+  var entryName = document.getElementById('entry-name');
+  var entryMeta = document.getElementById('entry-meta');
+  var entryBody = document.getElementById('entry-body');
+  var sourcesBox = document.getElementById('entry-sources');
+  var again = document.getElementById('again');
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var HOLD = reduced ? 800 : 6400;
+
+  // 画作插槽：主机侧存在 plato-symposium.jpg 时自动切换到《柏拉图的会饮》，
+  // 并把图层调亮一档，让它比默认背景更清楚。
+  fetch('/annals/art/which', { cache: 'no-store' })
+    .then(function (response) { return response.json(); })
+    .then(function (info) {
+      if (!info || !info.plato) return;
+      document.documentElement.style.setProperty('--fig-opacity', '0.60');
+      document.documentElement.style.setProperty('--veil-opacity', '0.72');
+    })
+    .catch(function () {});
+
+  var instant = document.documentElement.classList.contains('no-splash');
+  if (instant) {
+    if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+    app.classList.add('live');
+    app.removeAttribute('aria-hidden');
+  } else {
+    setTimeout(function () { app.classList.add('live'); app.removeAttribute('aria-hidden'); }, HOLD - 250);
+    setTimeout(function () { splash.setAttribute('data-state', 'done'); }, HOLD);
+    setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, HOLD + 1100);
+  }
+
+  EXAMPLES.forEach(function (word) {
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = word;
+    chip.addEventListener('click', function () { ask(word); });
+    chips.appendChild(chip);
+  });
+
+  var busy = false;
+  var controller = null;
+  var buffer = '';
+  var errorText = '';
+  var pending = false;
+  var startedAt = 0;
+
+  function esc(text) {
+    return text.replace(/[&<>"]/g, function (ch) {
+      return ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : '&quot;';
+    });
+  }
+
+  function inline(text) {
+    return esc(text)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s（(])\*([^*\n]+)\*(?=[\s）)，。、]|$)/g, '$1<em>$2</em>');
+  }
+
+  function render(text) {
+    var lines = String(text).split(/\r?\n/);
+    var html = '';
+    var inList = false;
+    function closeList() { if (inList) { html += '</ul>'; inList = false; } }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\s+$/, '');
+      var trimmed = line.trim();
+      if (!trimmed) { closeList(); continue; }
+      if (trimmed.charAt(0) === '▎' || trimmed.charAt(0) === '■') {
+        closeList();
+        html += '<h3>' + inline(trimmed.slice(1).trim()) + '</h3>';
+        continue;
+      }
+      if (/^#{1,6}\s/.test(trimmed)) {
+        closeList();
+        html += '<h3>' + inline(trimmed.replace(/^#+\s*/, '')) + '</h3>';
+        continue;
+      }
+      if (/^[-*·•]\s+/.test(trimmed)) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += '<li>' + inline(trimmed.replace(/^[-*·•]\s+/, '')) + '</li>';
+        continue;
+      }
+      closeList();
+      html += '<p>' + inline(trimmed) + '</p>';
+    }
+    closeList();
+    return html;
+  }
+
+  function paint() {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(function () {
+      pending = false;
+      entryBody.innerHTML = render(buffer)
+        + (busy ? '<span class="caret"></span>' : '')
+        + (errorText ? '<p class="err">' + esc(errorText) + '</p>' : '');
+    });
+  }
+
+  function fail(message) {
+    errorText = message;
+    paint();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    go.disabled = value;
+    input.disabled = value;
+  }
+
+  function showSources(items) {
+    if (!items || !items.length) return;
+    var html = '<h4>来源</h4><ol>';
+    items.forEach(function (item) {
+      var url = String(item.url || '');
+      var title = String(item.title || url);
+      html += '<li><a href="' + esc(url) + '" target="_blank" rel="noreferrer noopener">' + esc(title) + '</a></li>';
+    });
+    html += '</ol>';
+    sourcesBox.innerHTML = html;
+    sourcesBox.hidden = false;
+  }
+
+  function showEntry(query) {
+    hero.classList.add('gone');
+    entry.hidden = false;
+    entryName.textContent = query;
+    entryMeta.textContent = '';
+    entryBody.innerHTML = '';
+    sourcesBox.hidden = true;
+    sourcesBox.innerHTML = '';
+    buffer = '';
+    errorText = '';
+  }
+
+  function reset() {
+    if (controller) { try { controller.abort(); } catch (e) {} controller = null; }
+    setBusy(false);
+    entry.hidden = true;
+    sourcesBox.hidden = true;
+    sourcesBox.innerHTML = '';
+    hero.classList.remove('gone');
+    input.value = '';
+    input.focus();
+  }
+
+  function ask(raw) {
+    var query = String(raw == null ? input.value : raw).trim();
+    if (!query || busy) return;
+    input.value = query;
+    showEntry(query);
+    buffer = '';
+    entryBody.innerHTML = '<p class="typing">正在翻开这一页……</p>';
+    setBusy(true);
+    startedAt = Date.now();
+    controller = new AbortController();
+
+    fetch('/annals/ask', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ q: query }),
+      signal: controller.signal
+    }).then(function (response) {
+      if (!response.ok || !response.body) throw new Error('服务返回 ' + response.status);
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var rest = '';
+
+      function handle(rawEvent) {
+        var name = 'message';
+        var data = '';
+        rawEvent.split(/\n/).forEach(function (line) {
+          if (line.indexOf('event:') === 0) name = line.slice(6).trim();
+          else if (line.indexOf('data:') === 0) data += line.slice(5).trim();
+        });
+        if (!data) return;
+        var payload;
+        try { payload = JSON.parse(data); } catch (e) { return; }
+
+        if (name === 'delta') {
+          buffer += payload.text || '';
+          paint();
+        } else if (name === 'stage') {
+          if (payload.stage === 'searching') entryMeta.textContent = '联网检索中…';
+          else if (payload.stage === 'writing') entryMeta.textContent = '整理词条…';
+        } else if (name === 'sources') {
+          showSources(payload.items || []);
+        } else if (name === 'meta') {
+          entryMeta.textContent = (payload.model || '') + (payload.reasoningEffort ? ' · ' + payload.reasoningEffort : '');
+        } else if (name === 'reasoning') {
+          if (!entryMeta.textContent) entryMeta.textContent = '推演中…';
+        } else if (name === 'error') {
+          fail(payload.message || '出错了');
+        } else if (name === 'done') {
+          buffer = buffer.trim();
+          paint();
+          var seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+          entryMeta.textContent = (entryMeta.textContent ? entryMeta.textContent + ' · ' : '') + seconds + 's';
+        }
+      }
+
+      function pump() {
+        return reader.read().then(function (result) {
+          if (result.done) {
+            if (rest.trim()) handle(rest);
+            return;
+          }
+          rest += decoder.decode(result.value, { stream: true });
+          var cut;
+          while ((cut = rest.indexOf('\n\n')) >= 0) {
+            handle(rest.slice(0, cut));
+            rest = rest.slice(cut + 2);
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(function (error) {
+      if (error && error.name === 'AbortError') return;
+      fail('无法连接释义服务：' + (error && error.message ? error.message : error));
+    }).then(function () {
+      setBusy(false);
+      controller = null;
+      paint();
+    });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    ask();
+  });
+  again.addEventListener('click', reset);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !entry.hidden) reset();
+  });
+
+  var params = new URLSearchParams(window.location.search);
+  var seed = params.get('q');
+  if (seed) {
+    setTimeout(function () { ask(seed); }, instant ? 80 : HOLD + 60);
+  } else {
+    setTimeout(function () { if (!reduced) input.focus({ preventScroll: true }); }, instant ? 120 : HOLD + 120);
+  }
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var PEOPLE = [
+    { id: 'socrates', name: '苏格拉底', school: '古希腊', avatar: '苏' },
+    { id: 'plato', name: '柏拉图', school: '古希腊', avatar: '柏' },
+    { id: 'aristotle', name: '亚里士多德', school: '古希腊', avatar: '亚' },
+    { id: 'descartes', name: '笛卡尔', school: '唯理论', avatar: '笛' },
+    { id: 'hume', name: '休谟', school: '经验论', avatar: '休' },
+    { id: 'kant', name: '康德', school: '德国观念论', avatar: '康' },
+    { id: 'nietzsche', name: '尼采', school: '意志主义', avatar: '尼' },
+    { id: 'wittgenstein', name: '维特根斯坦', school: '分析哲学', avatar: '维' },
+    { id: 'camus', name: '加缪', school: '存在主义', avatar: '加' },
+    { id: 'zhuangzi', name: '庄子', school: '道家', avatar: '庄' },
+    { id: 'confucius', name: '孔子', school: '儒家', avatar: '孔' },
+    { id: 'wangyangming', name: '王阳明', school: '心学', avatar: '王' }
+  ];
+
+  var KEY = 'dsh.philosopher.panel';
+
+  var panel = document.getElementById('panel');
+  var grip = document.getElementById('panel-grip');
+  var fold = document.getElementById('panel-fold');
+  var railOpen = document.getElementById('rail-open');
+  var rail = document.getElementById('panel-rail');
+  var list = document.getElementById('panel-list');
+  var empty = document.getElementById('panel-empty');
+  var search = document.getElementById('panel-q');
+  var toggle = document.getElementById('panel-toggle');
+  var scrim = document.getElementById('panel-scrim');
+
+  if (!panel || !list) return;
+
+  var state = { w: 320, collapsed: false, q: '' };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+    if (saved) {
+      if (typeof saved.w === 'number') state.w = Math.min(420, Math.max(260, saved.w));
+      if (typeof saved.collapsed === 'boolean') state.collapsed = saved.collapsed;
+      if (typeof saved.q === 'string') state.q = saved.q;
+    }
+  } catch (e) { /* default */ }
+
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  function historyOf(id) {
+    try {
+      var raw = JSON.parse(window.localStorage.getItem('chat_history_' + id) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+
+  function summary(id) {
+    var log = historyOf(id);
+    for (var i = log.length - 1; i >= 0; i--) {
+      if (log[i] && log[i].text) {
+        var text = String(log[i].text).replace(/\s+/g, ' ').trim();
+        return (log[i].role === 'user' ? '你：' : '') + (text.length > 34 ? text.slice(0, 34) + '…' : text);
+      }
+    }
+    return '还没聊过，去打个招呼';
+  }
+
+  function render() {
+    var q = state.q.trim().toLowerCase();
+    var shown = PEOPLE.filter(function (p) {
+      if (!q) return true;
+      return p.name.indexOf(q) >= 0 || p.school.toLowerCase().indexOf(q) >= 0 || p.id.indexOf(q) >= 0;
+    });
+
+    list.innerHTML = '';
+    shown.forEach(function (p) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'panel-item';
+      item.setAttribute('role', 'listitem');
+      item.title = '和' + p.name + '聊两句';
+
+      var avatar = document.createElement('span');
+      avatar.className = 'panel-avatar';
+      avatar.textContent = p.avatar;
+
+      var info = document.createElement('span');
+      info.className = 'panel-info';
+
+      var nameRow = document.createElement('span');
+      nameRow.className = 'panel-name';
+      nameRow.textContent = p.name;
+      var school = document.createElement('span');
+      school.className = 'panel-school';
+      school.textContent = p.school;
+      nameRow.appendChild(school);
+
+      var last = document.createElement('span');
+      last.className = 'panel-last';
+      last.textContent = summary(p.id);
+
+      info.appendChild(nameRow);
+      info.appendChild(last);
+      item.appendChild(avatar);
+      item.appendChild(info);
+      item.addEventListener('click', function () {
+        window.location.assign('/annals/philosopher/' + p.id);
+      });
+      list.appendChild(item);
+    });
+
+    empty.hidden = shown.length > 0;
+  }
+
+  function applyWidth() {
+    if (window.innerWidth > 768) {
+      panel.style.width = state.collapsed ? '' : state.w + 'px';
+    } else {
+      panel.style.width = '';
+    }
+  }
+
+  function applyCollapsed() {
+    panel.classList.toggle('collapsed', state.collapsed);
+    fold.setAttribute('aria-expanded', state.collapsed ? 'false' : 'true');
+    fold.textContent = state.collapsed ? '‹' : '›';
+    fold.title = state.collapsed ? '展开侧栏' : '折叠侧栏';
+    rail.hidden = !state.collapsed;
+    applyWidth();
+  }
+
+  fold.addEventListener('click', function () {
+    state.collapsed = !state.collapsed;
+    save();
+    applyCollapsed();
+  });
+
+  railOpen.addEventListener('click', function () {
+    state.collapsed = false;
+    save();
+    applyCollapsed();
+  });
+
+  search.value = state.q;
+  search.addEventListener('input', function () {
+    state.q = search.value;
+    save();
+    render();
+  });
+
+  // drag the left edge to resize
+  var drag = null;
+  grip.addEventListener('pointerdown', function (event) {
+    if (window.innerWidth <= 768) return;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId };
+    panel.classList.add('is-dragging');
+  });
+  grip.addEventListener('pointermove', function (event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    var next = Math.round(window.innerWidth - event.clientX);
+    state.w = Math.min(420, Math.max(260, next));
+    if (state.collapsed) { state.collapsed = false; applyCollapsed(); }
+    panel.style.width = state.w + 'px';
+  });
+  grip.addEventListener('pointerup', function (event) {
+    if (!drag) return;
+    drag = null;
+    panel.classList.remove('is-dragging');
+    try { grip.releasePointerCapture(event.pointerId); } catch (e) { /* gone */ }
+    save();
+  });
+
+  // mobile drawer
+  function closeDrawer() {
+    panel.classList.remove('open');
+    scrim.hidden = true;
+  }
+  toggle.addEventListener('click', function () {
+    panel.classList.add('open');
+    state.collapsed = false;
+    applyCollapsed();
+    scrim.hidden = false;
+  });
+  scrim.addEventListener('click', closeDrawer);
+
+  window.addEventListener('resize', applyWidth);
+
+  applyCollapsed();
+  render();
+})();
+</script>
+</body>
+</html>
